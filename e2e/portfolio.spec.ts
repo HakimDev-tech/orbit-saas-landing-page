@@ -18,10 +18,11 @@ test("workflow builder supports a local draft and prototype state", async ({ pag
   await page.getByRole("button", { name: /Enable prototype/ }).click();
   await expect(page.getByRole("status")).toContainText("Prototype workflow enabled");
 });
-test("workspace preview remains within a mobile viewport", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Less chasing/ })).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  expect(overflow).toBe(false);
+test("landing page has no horizontal overflow from 320px to 1920px", async ({ page }) => {
+  for (const width of [320, 360, 390, 430, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow, `horizontal overflow at ${width}px`).toBe(false);
+  }
 });

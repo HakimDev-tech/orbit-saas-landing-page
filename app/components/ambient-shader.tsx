@@ -10,7 +10,12 @@ export function AmbientShader() {
     if (!canvas) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const gl = canvas.getContext("webgl", { alpha: true, antialias: false });
+    let gl: WebGLRenderingContext | null = null;
+    try {
+      gl = canvas.getContext("webgl", { alpha: true, antialias: false });
+    } catch {
+      return;
+    }
     if (!gl) return;
 
     const vsSource = `
@@ -65,6 +70,7 @@ export function AmbientShader() {
     `;
 
     const compile = (type: number, src: string) => {
+      if (!gl) return null;
       const s = gl.createShader(type);
       if (!s) return null;
       gl.shaderSource(s, src);
@@ -89,6 +95,7 @@ export function AmbientShader() {
     gl.useProgram(program);
 
     const buf = gl.createBuffer();
+    if (!buf) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(
       gl.ARRAY_BUFFER,
@@ -111,6 +118,7 @@ export function AmbientShader() {
     let rafId = 0;
 
     const resize = () => {
+      if (!gl) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(Math.floor(canvas.clientWidth * dpr), 1);
       canvas.height = Math.max(Math.floor(canvas.clientHeight * dpr), 1);
@@ -137,7 +145,7 @@ export function AmbientShader() {
     const start = performance.now();
     const frame = (now: number) => {
       rafId = requestAnimationFrame(frame);
-      if (!visible || document.hidden) return;
+      if (!gl || !visible || document.hidden) return;
       mx += (targetX - mx) * 0.04;
       my += (targetY - my) * 0.04;
       gl.uniform2f(uRes, canvas.width, canvas.height);
@@ -152,10 +160,12 @@ export function AmbientShader() {
       observer.disconnect();
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointer);
-      gl.deleteBuffer(buf);
-      gl.deleteProgram(program);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
+      if (gl) {
+        gl.deleteBuffer(buf);
+        gl.deleteProgram(program);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+      }
     };
   }, []);
 

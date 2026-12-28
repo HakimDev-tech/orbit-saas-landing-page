@@ -3,22 +3,24 @@
 import { useState } from "react";
 import Link from "next/link";
 
-const triggers = [
-  "New customer signed up",
-  "Support ticket tagged urgent",
-  "Invoice marked overdue",
+const library = [
+  "Enrich company profile",
+  "Assign an owner",
+  "Send a notification",
+  "Request human approval",
+  "Create a follow-up task",
+  "Post a team update",
 ];
 
-const actions = [
-  "Assign owner & send Slack brief",
-  "Open review task in queue",
-  "Draft follow-up email for approval",
-];
-
-export default function BuilderPage() {
-  const [name, setName] = useState("Customer onboarding handoff");
-  const [trigger, setTrigger] = useState(triggers[0]);
-  const [action, setAction] = useState(actions[0]);
+export default function Builder() {
+  const [name, setName] = useState("New customer handoff");
+  const [steps, setSteps] = useState([
+    "New form response",
+    "Enrich company profile",
+    "Request human approval",
+  ]);
+  const [choice, setChoice] = useState(library[0]);
+  const [saved, setSaved] = useState(false);
   const [enabled, setEnabled] = useState(false);
 
   return (
@@ -35,115 +37,181 @@ export default function BuilderPage() {
           </span>
           <span>
             orbit
-            <small>WORKFLOW BUILDER</small>
+            <small>WORKFLOWS, IN MOTION</small>
           </span>
         </Link>
         <Link className="nav-cta" href="/">
-          ← Back to Orbit
+          ← Back to Orbit overview
         </Link>
       </header>
 
       <section className="wrap builder-hero">
-        <p className="eyebrow">● Interactive prototype</p>
+        <p className="eyebrow">● ORBIT / INTERACTIVE CONCEPT</p>
         <h1 style={{ marginTop: 14 }}>
-          Draft a workflow <em>locally.</em>
+          Make the steps <em>make sense.</em>
         </h1>
         <p>
-          Configure a trigger, routing rule, and review step below to preview
-          how Orbit models human-controlled automation. Everything stays in your
-          browser.
+          Arrange a workflow, add a human checkpoint, and save a local draft.
+          This is an in-browser product demonstration; nothing is sent to a
+          server.
         </p>
       </section>
 
       <section className="wrap builder-panel">
         <div className="builder-card">
+          <div className="stage-top" style={{ padding: "0 0 16px", marginBottom: 18 }}>
+            <span>WORKFLOW DESIGNER / LOCAL DRAFT</span>
+            <span style={{ color: "var(--emerald)" }}>● SESSION ONLY</span>
+          </div>
+
           <div className="field">
-            <label htmlFor="wf-name">Workflow name</label>
+            <label htmlFor="workflow-name">WORKFLOW NAME</label>
             <input
-              id="wf-name"
+              id="workflow-name"
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setSaved(false);
+                setEnabled(false);
+              }}
             />
           </div>
-          <div className="field">
-            <label htmlFor="wf-trigger">Trigger event</label>
+
+          <div className="builder-sequence-head">
+            <span>SEQUENCE</span>
+            <span>{steps.length} STEPS</span>
+          </div>
+
+          <div className="builder-sequence">
+            {steps.map((step, i) => (
+              <div className="builder-step" key={`${step}-${i}`}>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                <small>
+                  {i === 0
+                    ? "TRIGGER"
+                    : step.toLowerCase().includes("approval")
+                      ? "APPROVAL"
+                      : "ACTION"}
+                </small>
+                <strong>{step}</strong>
+                <button
+                  type="button"
+                  aria-label={`Remove ${step}`}
+                  onClick={() => {
+                    setSteps((s) => s.filter((_, j) => j !== i));
+                    setSaved(false);
+                    setEnabled(false);
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="builder-add">
             <select
-              id="wf-trigger"
-              value={trigger}
-              onChange={(e) => setTrigger(e.target.value)}
+              aria-label="Choose a workflow step"
+              value={choice}
+              onChange={(e) => setChoice(e.target.value)}
             >
-              {triggers.map((t) => (
-                <option key={t} value={t}>
-                  {t}
+              {library.map((item) => (
+                <option key={item} value={item}>
+                  {item}
                 </option>
               ))}
             </select>
-          </div>
-          <div className="field">
-            <label htmlFor="wf-action">Action step</label>
-            <select
-              id="wf-action"
-              value={action}
-              onChange={(e) => setAction(e.target.value)}
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => {
+                setSteps((s) => [...s, choice]);
+                setSaved(false);
+                setEnabled(false);
+              }}
             >
-              {actions.map((a) => (
-                <option key={a} value={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
+              ＋ Add step
+            </button>
           </div>
 
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => setEnabled((v) => !v)}
-          >
-            {enabled ? "Pause prototype" : "Enable prototype"}
-          </button>
-
-          <div
-            role="status"
-            aria-live="polite"
-            className={`status-box ${enabled ? "is-enabled" : ""}`}
-          >
-            {enabled
-              ? `Prototype workflow enabled locally: "${name}"`
-              : "Draft mode — local preview only. No data is transmitted."}
+          <div className="builder-actions">
+            <button
+              type="button"
+              className="primary-button"
+              onClick={() => {
+                setSaved(true);
+                setEnabled(false);
+              }}
+              disabled={!name.trim() || steps.length === 0}
+            >
+              Save local draft
+            </button>
+            <button
+              type="button"
+              className="ghost-button"
+              onClick={() => setEnabled((v) => !v)}
+              disabled={!saved}
+            >
+              {enabled ? "Pause prototype" : "Enable prototype"}
+            </button>
           </div>
+
+          {saved && (
+            <p
+              className={`status-box ${enabled ? "is-enabled" : ""}`}
+              role="status"
+              aria-live="polite"
+            >
+              {enabled
+                ? "Prototype workflow enabled in this browser session. No external automation runs."
+                : "Draft saved in this page session only. No backend is connected."}
+            </p>
+          )}
         </div>
 
-        <div className="builder-card">
-          <p className="eyebrow" style={{ marginBottom: 18 }}>
-            Live flow blueprint
-          </p>
-          <div className="flow-row">
-            <span>01</span>
-            <div>
-              <b>Trigger</b>
-              <small>{trigger}</small>
-            </div>
-            <em>Ready</em>
+        <aside className="builder-card builder-aside">
+          <p className="eyebrow">DESIGN PRINCIPLES</p>
+          <h2>
+            Visible by <em>default.</em>
+          </h2>
+          <ul>
+            <li>
+              <b>01</b>
+              <span>Every step has a clear purpose.</span>
+            </li>
+            <li>
+              <b>02</b>
+              <span>Exceptions return to a person.</span>
+            </li>
+            <li>
+              <b>03</b>
+              <span>Nothing runs without an explicit action.</span>
+            </li>
+          </ul>
+          <div className="builder-note">
+            <small>HUMAN CHECKPOINT</small>
+            <p>
+              Approval steps represent a pause for human review before the next
+              action in a real workflow.
+            </p>
           </div>
-          <div className="flow-row">
-            <span>02</span>
-            <div>
-              <b>Action</b>
-              <small>{action}</small>
-            </div>
-            <em>{enabled ? "Active" : "Draft"}</em>
-          </div>
-          <div className="flow-row" style={{ borderBottom: 0 }}>
-            <span>03</span>
-            <div>
-              <b>Human approval</b>
-              <small>Exceptions pause cleanly for owner review</small>
-            </div>
-            <em className="needs">Guarded</em>
-          </div>
-        </div>
+        </aside>
       </section>
+
+      <footer className="footer wrap">
+        <div className="footer-top">
+          <span>ORBIT · INTERACTIVE PRODUCT CONCEPT</span>
+          <a
+            className="footer-credit"
+            href="https://hakimtech.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            A website concept by HK Labs ↗
+          </a>
+        </div>
+      </footer>
     </main>
   );
 }
